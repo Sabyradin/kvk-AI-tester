@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KVK AI Design Studio</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:#0f1117;color:#e8eaf0;min-height:100vh}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+/* Layout */
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;overflow:hidden}
+.panel-left{background:#161b27;border-right:1px solid #1e2535;overflow-y:auto;display:flex;flex-direction:column}
+.panel-right{background:#0f1117;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;position:relative}
+
+/* Header */
+.header{padding:24px 28px 20px;border-bottom:1px solid #1e2535}
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.logo-dot{width:10px;height:10px;background:linear-gradient(135deg,#f97316,#fb923c);border-radius:50%}
+.logo-text{font-size:17px;font-weight:700;background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.subtitle{font-size:12px;color:#64748b}
+
+/* Sections */
+.section{padding:20px 28px;border-bottom:1px solid #1e2535}
+.section-label{font-size:11px;font-weight:600;color:#f97316;text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px}
+
+/* Drop zone */
+.drop-zone{border:2px dashed #2a3347;border-radius:14px;padding:32px 20px;text-align:center;cursor:pointer;transition:.2s;position:relative;background:#0f1117}
+.drop-zone:hover,.drop-zone.drag-over{border-color:#f97316;background:rgba(249,115,22,.06)}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop-icon{font-size:36px;margin-bottom:10px}
+.drop-title{font-size:14px;font-weight:600;color:#e2e8f0;margin-bottom:4px}
+.drop-sub{font-size:11px;color:#475569}
+.paste-hint{margin-top:8px;font-size:11px;color:#64748b;background:#1e2535;border-radius:6px;padding:5px 10px;display:inline-block}
+
+/* Preview */
+#preview-wrap{margin-top:14px;display:none;position:relative}
+#preview-wrap img{width:100%;border-radius:12px;max-height:200px;object-fit:cover;border:1px solid #2a3347}
+.remove-btn{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.7);border:none;color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+
+/* Text area */
+.textarea{width:100%;background:#0f1117;border:1px solid #2a3347;border-radius:12px;color:#e2e8f0;font-size:13px;padding:12px;resize:none;outline:none;font-family:inherit;transition:.2s;line-height:1.6}
+.textarea:focus{border-color:#f97316}
+.textarea::placeholder{color:#475569}
+
+/* Audio */
+.audio-row{display:flex;align-items:center;gap:12px}
+.rec-btn{display:flex;align-items:center;gap:8px;background:#1e2535;border:1px solid #2a3347;color:#e2e8f0;border-radius:10px;padding:10px 16px;cursor:pointer;font-size:13px;font-weight:500;transition:.2s;white-space:nowrap}
+.rec-btn:hover{border-color:#f97316;color:#f97316}
+.rec-btn.recording{background:rgba(239,68,68,.15);border-color:#ef4444;color:#ef4444;animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.7}}
+.rec-dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+.audio-status{font-size:12px;color:#64748b;flex:1}
+#audio-timer{font-size:13px;font-weight:600;color:#ef4444;display:none}
+
+/* Generate button */
+.btn-generate{width:calc(100% - 56px);margin:20px 28px;padding:15px;background:linear-gradient(135deg,#f97316,#fb923c);border:none;border-radius:14px;color:#fff;font-size:15px;font-weight:700;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:10px}
+.btn-generate:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(249,115,22,.35)}
+.btn-generate:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Result panel */
+.result-placeholder{text-align:center;color:#2a3347}
+.result-placeholder .big-icon{font-size:80px;margin-bottom:20px;opacity:.4}
+.result-placeholder p{font-size:15px;color:#3d4f6b}
+
+.result-container{width:100%;max-width:900px;display:none;flex-direction:column;gap:20px}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.img-card{border-radius:16px;overflow:hidden;border:1px solid #1e2535}
+.img-card-label{padding:10px 16px;background:#161b27;font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.6px}
+.img-card img{width:100%;display:block;max-height:380px;object-fit:cover}
+
+.prompt-box{background:#161b27;border:1px solid #1e2535;border-radius:12px;padding:16px}
+.prompt-box-label{font-size:11px;color:#f97316;font-weight:600;margin-bottom:8px}
+.prompt-box p{font-size:13px;color:#94a3b8;line-height:1.6}
+
+.result-actions{display:flex;gap:12px;justify-content:flex-end}
+.btn-action{padding:10px 20px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:.2s;border:1px solid #2a3347;background:#161b27;color:#e2e8f0}
+.btn-action:hover{border-color:#f97316;color:#f97316}
+.btn-action.primary{background:linear-gradient(135deg,#f97316,#fb923c);border:none;color:#fff}
+.btn-action.primary:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(249,115,22,.3)}
+
+/* Toast */
+.toast{position:fixed;bottom:28px;right:28px;background:#1e2535;border:1px solid #2a3347;border-radius:12px;padding:14px 20px;font-size:13px;color:#e2e8f0;display:none;z-index:999;max-width:340px}
+.toast.error{border-color:#ef4444;color:#fca5a5}
+.toast.success{border-color:#22c55e;color:#86efac}
+
+/* Loading overlay */
+.loading-overlay{position:absolute;inset:0;background:rgba(15,17,23,.85);display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:10;border-radius:0}
+.loading-ring{width:56px;height:56px;border:3px solid #1e2535;border-top-color:#f97316;border-radius:50%;animation:spin .8s linear infinite}
+.loading-text{font-size:15px;font-weight:500;color:#e2e8f0}
+.loading-sub{font-size:12px;color:#475569}
+
+@media(max-width:768px){.app{grid-template-columns:1fr;grid-template-rows:auto 1fr}.panel-left{max-height:55vh}}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- LEFT PANEL -->
+  <div class="panel-left">
+    <div class="header">
+      <div class="logo">
+        <div class="logo-dot"></div>
+        <span class="logo-text">KVK AI Design Studio</span>
+      </div>
+      <div class="subtitle">Бөлмеңіздің дизайнын ЖИ арқылы жасаңыз</div>
+    </div>
+
+    <!-- Image upload -->
+    <div class="section">
+      <div class="section-label">📷 Бөлме фотосы</div>
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="file-input" accept="image/*">
+        <div class="drop-icon">🖼️</div>
+        <div class="drop-title">Суретті жүктеңіз</div>
+        <div class="drop-sub">JPG, PNG, WEBP — сүйреп тастаңыз немесе басыңыз</div>
+        <div class="paste-hint">📋 Ctrl+V — алмасу буферінен қою</div>
+      </div>
+      <div id="preview-wrap">
+        <img id="preview-img" src="" alt="preview">
+        <button class="remove-btn" onclick="removeImage()">✕</button>
+      </div>
+    </div>
+
+    <!-- Text description -->
+    <div class="section">
+      <div class="section-label">✍️ Дизайн сипаттамасы</div>
+      <textarea class="textarea" id="design-text" rows="4"
+        placeholder="Мысалы: қабырғаларды ашық сұр түске бояңыз, паркет еден жасаңыз, заманауи минималист стиль..."></textarea>
+    </div>
+
+    <!-- Audio -->
+    <div class="section">
+      <div class="section-label">🎙️ Аудио сипаттама (опционал)</div>
+      <div class="audio-row">
+        <button class="rec-btn" id="rec-btn" onclick="toggleRecording()">
+          <span class="rec-dot"></span>
+          <span id="rec-label">Жазуды бастау</span>
+        </button>
+        <div>
+          <div class="audio-status" id="audio-status">Микрофон арқылы айтыңыз</div>
+          <div id="audio-timer">⏺ 00:00</div>
+        </div>
+      </div>
+      <div id="audio-preview" style="margin-top:10px;display:none">
+        <audio id="audio-player" controls style="width:100%;border-radius:8px"></audio>
+      </div>
+    </div>
+
+    <!-- Generate -->
+    <button class="btn-generate" id="gen-btn" onclick="generate()">
+      <span class="spinner" id="spinner"></span>
+      <span id="gen-label">✨ Дизайн жасату</span>
+    </button>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="panel-right">
+    <div class="loading-overlay" id="loading-overlay">
+      <div class="loading-ring"></div>
+      <div class="loading-text">ЖИ дизайн жасап жатыр...</div>
+      <div class="loading-sub">Imagen 3 · ~30-60 секунд</div>
+    </div>
+
+    <div class="result-placeholder" id="result-placeholder">
+      <div class="big-icon">🏠</div>
+      <p>Бөлме суретін жүктеп,<br>дизайн сипаттамасын жазыңыз</p>
+    </div>
+
+    <div class="result-container" id="result-container">
+      <div class="compare-grid">
+        <div class="img-card">
+          <div class="img-card-label">📷 Түпнұсқа</div>
+          <img id="original-img" src="" alt="original">
+        </div>
+        <div class="img-card">
+          <div class="img-card-label">✨ ЖИ дизайны</div>
+          <img id="result-img" src="" alt="result">
+        </div>
+      </div>
+      <div class="prompt-box">
+        <div class="prompt-box-label">Қолданылған сипаттама</div>
+        <p id="used-prompt">—</p>
+      </div>
+      <div class="result-actions">
+        <button class="btn-action" onclick="resetResult()">🔄 Қайта жасату</button>
+        <button class="btn-action primary" id="download-btn" onclick="downloadResult()">⬇️ Жүктеу</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let selectedFile = null;
+let audioBlob = null;
+let mediaRecorder = null;
+let audioChunks = [];
+let recInterval = null;
+let recSeconds = 0;
+
+// ── File input ────────────────────────────────────────────────────────────────
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+
+fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) setImage(e.target.files[0]);
+});
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) setImage(f);
+});
+
+// Paste from clipboard
+document.addEventListener('paste', e => {
+  const item = [...e.clipboardData.items].find(i => i.type.startsWith('image/'));
+  if (item) setImage(item.getAsFile());
+});
+
+function setImage(file) {
+  selectedFile = file;
+  const url = URL.createObjectURL(file);
+  document.getElementById('preview-img').src = url;
+  document.getElementById('preview-wrap').style.display = 'block';
+  dropZone.style.display = 'none';
+}
+
+function removeImage() {
+  selectedFile = null;
+  fileInput.value = '';
+  document.getElementById('preview-wrap').style.display = 'none';
+  dropZone.style.display = 'block';
+}
+
+// ── Audio recording ───────────────────────────────────────────────────────────
+async function toggleRecording() {
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    stopRecording();
+  } else {
+    await startRecording();
+  }
+}
+
+async function startRecording() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+    mediaRecorder.onstop = () => {
+      audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+      const url = URL.createObjectURL(audioBlob);
+      document.getElementById('audio-player').src = url;
+      document.getElementById('audio-preview').style.display = 'block';
+      stream.getTracks().forEach(t => t.stop());
+    };
+    mediaRecorder.start();
+
+    const btn = document.getElementById('rec-btn');
+    btn.classList.add('recording');
+    document.getElementById('rec-label').textContent = 'Тоқтату';
+    document.getElementById('audio-status').style.display = 'none';
+    document.getElementById('audio-timer').style.display = 'block';
+    recSeconds = 0;
+    recInterval = setInterval(() => {
+      recSeconds++;
+      const m = String(Math.floor(recSeconds/60)).padStart(2,'0');
+      const s = String(recSeconds%60).padStart(2,'0');
+      document.getElementById('audio-timer').textContent = `⏺ ${m}:${s}`;
+    }, 1000);
+  } catch(e) {
+    showToast('Микрофонға рұқсат жоқ: ' + e.message, 'error');
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder) mediaRecorder.stop();
+  clearInterval(recInterval);
+  const btn = document.getElementById('rec-btn');
+  btn.classList.remove('recording');
+  document.getElementById('rec-label').textContent = 'Қайта жазу';
+  document.getElementById('audio-status').style.display = 'block';
+  document.getElementById('audio-status').textContent = '✅ Аудио дайын';
+  document.getElementById('audio-timer').style.display = 'none';
+}
+
+// ── Generate ──────────────────────────────────────────────────────────────────
+async function generate() {
+  if (!selectedFile) { showToast('Алдымен сурет жүктеңіз', 'error'); return; }
+
+  const text = document.getElementById('design-text').value.trim();
+  if (!text && !audioBlob) { showToast('Дизайн сипаттамасын жазыңыз немесе аудио жазыңыз', 'error'); return; }
+
+  setLoading(true);
+
+  const fd = new FormData();
+  fd.append('image', selectedFile, selectedFile.name);
+  fd.append('text', text);
+  if (audioBlob) fd.append('audio', audioBlob, 'audio.webm');
+
+  try {
+    const res = await fetch('/generate', { method: 'POST', body: fd });
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.detail || 'Сервер қатесі');
+
+    // Show results
+    document.getElementById('original-img').src = URL.createObjectURL(selectedFile);
+    document.getElementById('result-img').src = 'data:image/jpeg;base64,' + data.image;
+    document.getElementById('used-prompt').textContent = data.prompt || '—';
+
+    document.getElementById('result-placeholder').style.display = 'none';
+    document.getElementById('result-container').style.display = 'flex';
+
+    // Store for download
+    window._lastResultB64 = data.image;
+    window._lastFilename = data.filename || 'design.jpg';
+
+    showToast('✅ Дизайн дайын!', 'success');
+  } catch(e) {
+    showToast('❌ ' + e.message, 'error');
+  } finally {
+    setLoading(false);
+  }
+}
+
+function setLoading(on) {
+  document.getElementById('loading-overlay').style.display = on ? 'flex' : 'none';
+  document.getElementById('gen-btn').disabled = on;
+  document.getElementById('spinner').style.display = on ? 'block' : 'none';
+  document.getElementById('gen-label').textContent = on ? 'Жасалуда...' : '✨ Дизайн жасату';
+}
+
+function resetResult() {
+  document.getElementById('result-placeholder').style.display = 'flex';
+  document.getElementById('result-container').style.display = 'none';
+}
+
+function downloadResult() {
+  if (!window._lastResultB64) return;
+  const a = document.createElement('a');
+  a.href = 'data:image/jpeg;base64,' + window._lastResultB64;
+  a.download = window._lastFilename;
+  a.click();
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type ? ' ' + type : '');
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 4000);
+}
+</script>
+</body>
+</html>
